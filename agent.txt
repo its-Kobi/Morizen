@@ -188,7 +188,14 @@ launchers update through `release-launcher` by the notes' build marker
 **Android and launcher versions are separate**: `android.yml` attaches the APKs to
 `v<version>` read from `crates/morizen-android/Cargo.toml`, while the launcher release uses
 `launcher/Cargo.toml`. A release that should carry both must bump both to the same number in the
-same push; the Android build waits for the launcher workflow to open the tag.
+same push; the Android build waits for the launcher workflow to open the tag. `v1.0.7` did both
+(7 assets: 3 launcher archives, 2 APKs, `SHA256SUMS` + `.sig`).
+
+**No Microsoft account for downloads** (v1.0.7): `backend::download_from_mojang` fetches Mojang's
+public version/client/libraries/assets directly; "Download files" no longer calls
+`sign_in_to_play`, and the test `mojang_downloads_without_an_account` forbids an `account::` call
+in that path. `account::launch` (the owner check) remains for Java instances only. The phone app
+has always downloaded this way.
 
 ## 5. Morizen-specific decisions already shipped
 
