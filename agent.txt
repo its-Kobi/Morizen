@@ -180,6 +180,16 @@ blocked every `release.yml` run as well; it is deleted. `eltanschauung/horizon` 
 builds as `snapshot-<date>-<commit>` pre-releases; `horizon-rust/horizon` is dead and only kept for
 the legacy digests.
 
+`v1.0.6` was cut this way on 2026-12-08 (assets: three launcher archives + `SHA256SUMS` and
+`.sig`; `release-launcher` refreshed from the same build). It carries the 404 fix. Installed 1.0.5
+launchers update through `release-launcher` by the notes' build marker
+(`<!-- morizen-build: … -->`), because their binary predates the `vX.Y.Z` tag support.
+
+**Android and launcher versions are separate**: `android.yml` attaches the APKs to
+`v<version>` read from `crates/morizen-android/Cargo.toml`, while the launcher release uses
+`launcher/Cargo.toml`. A release that should carry both must bump both to the same number in the
+same push; the Android build waits for the launcher workflow to open the tag.
+
 ## 5. Morizen-specific decisions already shipped
 
 - **v1.0.5**: 32-bit builds, no gameplay change. `java-mod-bridge.yml`'s matrix

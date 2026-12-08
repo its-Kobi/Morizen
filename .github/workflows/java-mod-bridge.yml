@@ -206,10 +206,10 @@ jobs:
           - **Windows x64:** \`morizen-launcher-windows-x64.zip\`
           - **Windows 32-bit:** \`morizen-launcher-windows-x86.zip\`
           - **Linux x64:** \`morizen-launcher-linux-x86_64.tar.gz\`
-          - **Android arm64:** \`morizen-android-arm64.apk\` (built by the Android workflow and
-            attached to this release)
-          - **Android 32-bit (armv7):** \`morizen-android-armv7.apk\` (for older 32-bit phones,
-            built by the Android workflow and attached to this release)
+
+          The Android app (\`morizen-android-arm64.apk\`, and \`morizen-android-armv7.apk\` for
+          32-bit phones) is attached to this release when the Android workflow builds it for the
+          same version; a launcher-only release has none.
 
           The launcher installs the game itself: Minecraft Rust builds come from the signed
           releases of [\`eltanschauung/horizon\`](https://github.com/eltanschauung/horizon).
