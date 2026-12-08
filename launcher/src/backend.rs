@@ -195,7 +195,22 @@ pub fn launcher_label(release: &Release) -> String {
 pub fn launcher_version(tag: &str) -> Option<&str> {
     tag.strip_prefix(LAUNCHER_TAG_PREFIX)
         .or_else(|| tag.strip_prefix(OLD_LAUNCHER_TAG_PREFIX))
+        // Morizen's own releases are `vX.Y.Z`. A date tag's first number is a year, so it is
+        // never taken for a launcher version ([`FIRST_YEAR`]).
+        .or_else(|| morizen_launcher_version(tag))
         .filter(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+fn morizen_launcher_version(tag: &str) -> Option<&str> {
+    let rest = tag.strip_prefix('v')?;
+    let mut parts = rest.split('.');
+    let major: u64 = parts.next()?.parse().ok()?;
+    parts.next()?.parse::<u64>().ok()?;
+    parts.next()?.parse::<u64>().ok()?;
+    if parts.next().is_some() || major >= FIRST_YEAR {
+        return None;
+    }
+    Some(rest)
 }
 
 /// The tag this launcher was released as. launcher.yml gives it (`HORIZON_LAUNCHER_TAG`); a release
@@ -3558,6 +3573,8 @@ mod tests {
         assert!(!is_game_tag("vnext"));
         assert_eq!(launcher_version("launcher-v0.2.0"), Some("0.2.0"));
         assert_eq!(launcher_version("launcher@0.2.0"), Some("0.2.0"));
+        // Morizen's numbered releases are `vX.Y.Z`; the launcher's own tag is one of them.
+        assert_eq!(launcher_version("v1.0.6"), Some("1.0.6"));
         assert!(!is_game_tag("launcher@0.2.0"));
         assert!(is_game_tag("v0.2.0"));
         assert!(is_launcher_tag("launcher@0.2.0"));

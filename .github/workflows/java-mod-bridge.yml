@@ -14,17 +14,19 @@ permissions:
 jobs:
   # The launcher's version and tag, decided before anything is built: the binary carries the
   # version (HORIZON_LAUNCHER_VERSION) and the release is named after it, so the two cannot drift.
-  # Bumping `launcher/Cargo.toml` is the normal way to ship; when it still names a version that
-  # already has a release, the next patch is used instead, which never rewrites an old release.
+  # A launcher ships when `launcher/Cargo.toml` names a version that has no release yet; other
+  # pushes still build and test, but publish nothing, so a release is never rewritten (installed
+  # launchers compare version tags, and new files in an old tag reach nobody).
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
+      publish: ${{ steps.next.outputs.publish }}
       version: ${{ steps.next.outputs.version }}
       tag: ${{ steps.next.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-      - name: Choose the next launcher version
+      - name: Choose the launcher version
         id: next
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,21 +37,25 @@ jobs:
             --jq '.[].tag_name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' \
             | sort -V | tail -n1 || true)
           released=${released:-0.0.0}
-          if [ "$released" != "$cargo_version" ] \
+          publish=false
+          if [ "$cargo_version" != "$released" ] \
             && [ "$(printf '%s\n%s\n' "$released" "$cargo_version" | sort -V | tail -n1)" = "$cargo_version" ]; then
-            version=$cargo_version
+            publish=true
+          fi
+          if [ "$publish" = true ] && gh release view "v$cargo_version" > /dev/null 2>&1; then
+            echo "::notice::v$cargo_version already exists; nothing to publish" >&2
+            publish=false
+          fi
+          if [ "$publish" = true ]; then
+            echo "version=$cargo_version" >> "$GITHUB_OUTPUT"
+            echo "tag=v$cargo_version" >> "$GITHUB_OUTPUT"
+            echo "Publishing v$cargo_version" >> "$GITHUB_STEP_SUMMARY"
           else
-            IFS=. read -r major minor patch <<<"$released"
-            version="$major.$minor.$((patch + 1))"
+            echo "::notice::launcher $cargo_version is already released; bump launcher/Cargo.toml to ship a new one" >&2
+            echo "Nothing to publish: bump launcher/Cargo.toml (currently $cargo_version) to ship a new launcher." \
+              >> "$GITHUB_STEP_SUMMARY"
           fi
-          tag="v$version"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "::error::$tag already exists" >&2
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "Publishing $tag" >> "$GITHUB_STEP_SUMMARY"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version
@@ -165,7 +171,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && needs.version.outputs.publish == 'true'
     needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15

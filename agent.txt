@@ -152,6 +152,34 @@ Started off `main` at v1.0.5, not yet committed (as of this note):
   Release. No on-device FPS/RAM numbers can be measured here; use APK/.so size and the in-game
   overlay as proxies and say so honestly.
 
+## 4d. Launcher releases: one tag per build (`java-mod-bridge.yml`)
+
+Launcher updates reach players only through a **numbered** release (`v<version>`); the fixed
+`release-launcher` tag is what the repo page advertises, and it carries no version. So uploading
+new archives over the newest numbered release was a silent no-op for every installed launcher: it
+saw the version it already ran. That happened on 2026-12-07 (assets replaced inside `v1.0.5`), which
+is why the 404 fix did not reach anyone.
+
+The workflow now:
+
+- runs a `version` job first: it reads `launcher/Cargo.toml` and publishes only when that version is
+  newer than the highest `v<major>.<minor>.<patch>` release. Other pushes still build and test but
+  skip publishing, so a release is never rewritten. **To ship a launcher change, bump
+  `launcher/Cargo.toml`** (and `Cargo.lock`); the job summary says when there is nothing to publish.
+- passes the version and tag to the build as `HORIZON_LAUNCHER_VERSION` / `HORIZON_LAUNCHER_TAG`,
+  which the binary bakes in (`backend.rs` `VERSION`, `own_tag()`; `launcher_version` accepts the
+  plain `vX.Y.Z` form, but not date tags, whose first number is a year).
+- signs the archives once for `v<version>` (creates that release), then signs them again for
+  `release-launcher` and updates that one. `tools/ci/sign_release.sh` covers the tag, so two runs
+  are required.
+- publishes on every push to `main`, so a merged fix cannot sit unreleased; the version advances
+  automatically.
+
+Other repo-wide facts from that day: `RELEASES_PAUSED` (a repository variable set 2026-11-06) had
+blocked every `release.yml` run as well; it is deleted. `eltanschauung/horizon` publishes game
+builds as `snapshot-<date>-<commit>` pre-releases; `horizon-rust/horizon` is dead and only kept for
+the legacy digests.
+
 ## 5. Morizen-specific decisions already shipped
 
 - **v1.0.5**: 32-bit builds, no gameplay change. `java-mod-bridge.yml`'s matrix
