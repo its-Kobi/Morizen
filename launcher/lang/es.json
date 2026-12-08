@@ -157,7 +157,6 @@
   "Not now": "Ahora no",
   "Your worlds, offline names and settings stay where they are.": "Tus mundos, nombres sin conexión y ajustes se mantienen en su lugar.",
   "Open {link} in your browser and enter this code:": "Abre {link} en tu navegador e introduce este código:",
-  "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.": "Sin preparar. Jugar descarga Minecraft {version} de Mojang para tu cuenta y lo prepara.",
   "Cancel": "Cancelar",
   "Thanks to our subscribers for finding the broken build link.": "Gracias a nuestros suscriptores por encontrar el enlace de compilación roto.",
   "Native mods (experimental)": "Mods nativos (experimental)",
@@ -184,14 +183,13 @@
   "Fork": "Fork",
   "Sign in with a Microsoft account": "Inicia sesión con una cuenta de Microsoft",
   "Only online servers and downloading Minecraft from Mojang need one. Playing alone, with friends on your network, or on your own worlds does not.": "Solo los servidores en línea y la descarga de Minecraft desde Mojang lo necesitan. Jugar solo, con amigos en tu red o en tus propios mundos no.",
-  "Not prepared. Play uses Minecraft {version} from your own install; you can also let Morizen download it from Mojang.": "Sin preparar. Jugar usa Minecraft {version} de tu propia instalación; también puedes dejar que Morizen lo descargue de Mojang.",
-  "Not prepared. Play uses Minecraft {version} from your own install. No account needed; downloading it from Mojang needs a Microsoft account that owns it.": "Sin preparar. Jugar usa Minecraft {version} de tu propia instalación. No se necesita cuenta; descargarlo de Mojang requiere una cuenta de Microsoft que lo posea.",
   "Optional. Single player, LAN and your own worlds play without one; online servers such as Hypixel need a Microsoft account, with your name and skin.": "Opcional. Un jugador, LAN y tus propios mundos funcionan sin ella; servidores en línea como Hypixel necesitan una cuenta de Microsoft, con tu nombre y skin.",
   "Optional. Single player, LAN and your own worlds play without an account; online servers such as Hypixel need a Microsoft account that owns Minecraft: Java Edition, with your name and skin.": "Opcional. Un jugador, LAN y tus propios mundos funcionan sin cuenta; servidores en línea como Hypixel necesitan una cuenta de Microsoft que posea Minecraft: Java Edition, con tu nombre y skin.",
   "Optional. Online servers such as Hypixel need a Microsoft account; playing offline needs none.": "Opcional. Servidores en línea como Hypixel necesitan una cuenta de Microsoft; jugar sin conexión no necesita ninguna.",
-  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers and downloading Minecraft from Mojang need one.": "Esta versión del launcher no tiene inicio de sesión de Microsoft (HORIZON_MSA_CLIENT_ID): jugar sin conexión funciona, pero los servidores en línea y la descarga de Minecraft desde Mojang necesitan una.",
-  "Not prepared. Choose a Minecraft install that has {version}. Playing needs no account; downloading it from Mojang needs one that owns it.": "Sin preparar. Elige una instalación de Minecraft que tenga {version}. No necesitas una cuenta para jugar; para descargarlo de Mojang necesitas una que lo posea.",
   "Sign in with a Microsoft account that owns Minecraft: Java Edition": "Inicia sesión con una cuenta de Microsoft que posea Minecraft: Java Edition",
   "Download files": "Descargar archivos",
-  "Check PC for files": "Buscar archivos en el PC"
+  "Check PC for files": "Buscar archivos en el PC",
+  "Not prepared. Play downloads Minecraft {version} from Mojang and prepares it.": "Sin preparar. Play descarga Minecraft {version} de Mojang y lo prepara.",
+  "Not prepared. Play uses Minecraft {version} from your own install, or downloads it from Mojang.": "Sin preparar. Play usa Minecraft {version} de tu instalación o lo descarga de Mojang.",
+  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers need one.": "Esta versión del launcher no tiene inicio de sesión de Microsoft (HORIZON_MSA_CLIENT_ID): jugar sin conexión funciona, pero los servidores en línea necesitan una."
 }

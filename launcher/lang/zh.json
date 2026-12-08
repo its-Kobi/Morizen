@@ -159,7 +159,6 @@
   "Cancel": "取消",
   "Thanks to our subscribers for finding the broken build link.": "感谢我们的订阅者发现了失效的构建链接。",
   "Sponsor": "赞助",
-  "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.": "未准备。点击“开始游戏”后，Morizen 会为你的账户从 Mojang 下载 Minecraft {version} 并完成准备。",
   "Delete old versions automatically": "自动删除旧版本",
   "Keeps the {count} newest, the one in use and the ones your instances use. Deleted versions install again from the Versions page.": "保留最新的 {count} 个版本、当前使用的版本，以及你的实例所使用的版本。已删除的版本可从“版本”页面重新安装。",
   "Installed versions use {size}.": "已安装的版本共占用 {size}。",
@@ -184,14 +183,13 @@
   "Fork": "分支",
   "Sign in with a Microsoft account": "使用 Microsoft 账户登录",
   "Only online servers and downloading Minecraft from Mojang need one. Playing alone, with friends on your network, or on your own worlds does not.": "只有在线服务器和从 Mojang 下载 Minecraft 才需要它。单人游戏、与网络中的朋友一起玩，或在你自己世界中游玩则不需要。",
-  "Not prepared. Play uses Minecraft {version} from your own install; you can also let Morizen download it from Mojang.": "尚未准备。游戏会使用你自己安装的 Minecraft {version}；你也可以让 Morizen 从 Mojang 下载。",
-  "Not prepared. Play uses Minecraft {version} from your own install. No account needed; downloading it from Mojang needs a Microsoft account that owns it.": "尚未准备。游戏会使用你自己安装的 Minecraft {version}。无需账户；从 Mojang 下载则需要拥有它的 Microsoft 账户。",
   "Optional. Single player, LAN and your own worlds play without one; online servers such as Hypixel need a Microsoft account, with your name and skin.": "可选。单人游戏、局域网和你自己的世界无需账户即可游玩；Hypixel 等在线服务器需要 Microsoft 账户，并会使用你的名字和皮肤。",
   "Optional. Single player, LAN and your own worlds play without an account; online servers such as Hypixel need a Microsoft account that owns Minecraft: Java Edition, with your name and skin.": "可选。单人游戏、局域网和你自己的世界无需账户即可游玩；Hypixel 等在线服务器需要拥有 Minecraft: Java Edition 的 Microsoft 账户，并会使用你的名字和皮肤。",
   "Optional. Online servers such as Hypixel need a Microsoft account; playing offline needs none.": "可选。Hypixel 等在线服务器需要 Microsoft 账户；离线游玩则不需要。",
-  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers and downloading Minecraft from Mojang need one.": "此启动器版本没有 Microsoft 登录（HORIZON_MSA_CLIENT_ID）：可以离线游玩，但在线服务器和从 Mojang 下载 Minecraft 需要它。",
-  "Not prepared. Choose a Minecraft install that has {version}. Playing needs no account; downloading it from Mojang needs one that owns it.": "尚未准备。请选择包含 {version} 的 Minecraft 安装。游玩无需账户；从 Mojang 下载则需要拥有游戏的账户。",
   "Sign in with a Microsoft account that owns Minecraft: Java Edition": "使用拥有 Minecraft: Java Edition 的 Microsoft 账户登录",
   "Download files": "下载文件",
-  "Check PC for files": "检查电脑中的文件"
+  "Check PC for files": "检查电脑中的文件",
+  "Not prepared. Play downloads Minecraft {version} from Mojang and prepares it.": "尚未准备。Play 会从 Mojang 下载 Minecraft {version} 并准备它。",
+  "Not prepared. Play uses Minecraft {version} from your own install, or downloads it from Mojang.": "尚未准备。Play 会使用你安装中的 Minecraft {version}，或从 Mojang 下载。",
+  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers need one.": "此版本的启动器没有 Microsoft 登录（HORIZON_MSA_CLIENT_ID）：离线游玩正常，但在线服务器需要登录。"
 }

@@ -78,11 +78,10 @@ owns Java Edition, but only where it is truly needed. Playing is not one of thos
   otherwise starts the game offline under the selected offline name (or the game's own name). A
   Microsoft account that doesn't own the game, an expired sign-in or no network never stops the
   game: it starts offline, and the launcher says why.
-- **Downloading needs an owner.** `account::launch` (the strict check) asks the Minecraft
-  services, the selected account first, until one owns the game: the token renewal (below) if due,
-  then entitlements and profile. Every Mojang download path uses this check, so Mojang's files are
-  never fetched without an account that owns them. Java instances use the same check because the
-  Mojang game itself requires the account session; Morizen instances do not.
+- **Downloading needs no account.** `backend::download_from_mojang` fetches the pinned version
+  from Mojang's public endpoints (piston-meta, piston-data, libraries and resources hosts) with no
+  token: pressing Download files downloads straight away. The strict check, `account::launch`,
+  remains for Java instances, whose game requires the account session; Morizen instances do not.
 - **Online servers need one too**, which is the game's rule rather than the launcher's: an
   online-mode server asks for a session and the game says so
   ([Online-mode login](#online-mode-login-game)). The launcher says it on the Play page, in

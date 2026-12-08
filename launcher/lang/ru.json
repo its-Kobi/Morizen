@@ -157,7 +157,6 @@
   "Not now": "Не сейчас",
   "Your worlds, offline names and settings stay where they are.": "Ваши миры, офлайн-имена и настройки остаются на месте.",
   "Open {link} in your browser and enter this code:": "Откройте {link} в браузере и введите этот код:",
-  "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.": "Не подготовлено. «Играть» скачает Minecraft {version} у Mojang для вашего аккаунта и подготовит его.",
   "Cancel": "Отмена",
   "Thanks to our subscribers for finding the broken build link.": "Спасибо нашим подписчикам за то, что нашли сломанную ссылку на сборку.",
   "Delete old versions automatically": "Автоматически удалять старые версии",
@@ -184,14 +183,13 @@
   "Fork": "Форк",
   "Sign in with a Microsoft account": "Войти с учётной записью Microsoft",
   "Only online servers and downloading Minecraft from Mojang need one. Playing alone, with friends on your network, or on your own worlds does not.": "Он нужен только для онлайн-серверов и загрузки Minecraft с Mojang. Для одиночной игры, с друзьями по сети или в своих мирах — нет.",
-  "Not prepared. Play uses Minecraft {version} from your own install; you can also let Morizen download it from Mojang.": "Не подготовлено. Игра использует Minecraft {version} из вашей установки; Morizen может также скачать его с Mojang.",
-  "Not prepared. Play uses Minecraft {version} from your own install. No account needed; downloading it from Mojang needs a Microsoft account that owns it.": "Не подготовлено. Игра использует Minecraft {version} из вашей установки. Учётная запись не нужна; для загрузки с Mojang нужна учётная запись Microsoft, которой он принадлежит.",
   "Optional. Single player, LAN and your own worlds play without one; online servers such as Hypixel need a Microsoft account, with your name and skin.": "Необязательно. Одиночная игра, LAN и ваши миры работают без неё; онлайн-серверы вроде Hypixel требуют учётную запись Microsoft, с вашим именем и скином.",
   "Optional. Single player, LAN and your own worlds play without an account; online servers such as Hypixel need a Microsoft account that owns Minecraft: Java Edition, with your name and skin.": "Необязательно. Одиночная игра, LAN и ваши миры работают без учётной записи; онлайн-серверы вроде Hypixel требуют учётную запись Microsoft, которой принадлежит Minecraft: Java Edition, с вашим именем и скином.",
   "Optional. Online servers such as Hypixel need a Microsoft account; playing offline needs none.": "Необязательно. Онлайн-серверы вроде Hypixel требуют учётную запись Microsoft; для игры офлайн она не нужна.",
-  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers and downloading Minecraft from Mojang need one.": "В этой сборке лаунчера нет входа через Microsoft (HORIZON_MSA_CLIENT_ID): играть офлайн можно, но для онлайн-серверов и загрузки Minecraft с Mojang он нужен.",
-  "Not prepared. Choose a Minecraft install that has {version}. Playing needs no account; downloading it from Mojang needs one that owns it.": "Не подготовлено. Выберите установку Minecraft с версией {version}. Для игры учётная запись не нужна; для загрузки с Mojang нужна учётная запись, которой принадлежит игра.",
   "Sign in with a Microsoft account that owns Minecraft: Java Edition": "Войдите с учётной записью Microsoft, которой принадлежит Minecraft: Java Edition",
   "Download files": "Скачать файлы",
-  "Check PC for files": "Проверить файлы на ПК"
+  "Check PC for files": "Проверить файлы на ПК",
+  "Not prepared. Play downloads Minecraft {version} from Mojang and prepares it.": "Не подготовлено. Play скачает Minecraft {version} с Mojang и подготовит его.",
+  "Not prepared. Play uses Minecraft {version} from your own install, or downloads it from Mojang.": "Не подготовлено. Play использует Minecraft {version} из вашей установки или скачает его с Mojang.",
+  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers need one.": "В этой сборке лаунчера нет входа через Microsoft (HORIZON_MSA_CLIENT_ID): играть без сети можно, но онлайн-серверам он нужен."
 }

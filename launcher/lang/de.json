@@ -157,7 +157,6 @@
   "Not now": "Nicht jetzt",
   "Your worlds, offline names and settings stay where they are.": "Deine Welten, Offline-Namen und Einstellungen bleiben erhalten.",
   "Open {link} in your browser and enter this code:": "Öffne {link} in deinem Browser und gib diesen Code ein:",
-  "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.": "Nicht vorbereitet. „Spielen“ lädt Minecraft {version} von Mojang für dein Konto herunter und bereitet es vor.",
   "Cancel": "Abbrechen",
   "Thanks to our subscribers for finding the broken build link.": "Danke an unsere Abonnenten, die den defekten Build-Link gefunden haben.",
   "Native mods (experimental)": "Native Mods (experimentell)",
@@ -184,14 +183,13 @@
   "Fork": "Fork",
   "Sign in with a Microsoft account": "Mit einem Microsoft-Konto anmelden",
   "Only online servers and downloading Minecraft from Mojang need one. Playing alone, with friends on your network, or on your own worlds does not.": "Nur Online-Server und der Download von Minecraft von Mojang brauchen eins. Allein spielen, mit Freunden im Netzwerk oder in deinen eigenen Welten braucht keins.",
-  "Not prepared. Play uses Minecraft {version} from your own install; you can also let Morizen download it from Mojang.": "Nicht vorbereitet. Spielen nutzt Minecraft {version} aus deiner eigenen Installation; Morizen kann es auch von Mojang herunterladen.",
-  "Not prepared. Play uses Minecraft {version} from your own install. No account needed; downloading it from Mojang needs a Microsoft account that owns it.": "Nicht vorbereitet. Spielen nutzt Minecraft {version} aus deiner eigenen Installation. Kein Konto nötig; der Download von Mojang braucht ein Microsoft-Konto, dem es gehört.",
   "Optional. Single player, LAN and your own worlds play without one; online servers such as Hypixel need a Microsoft account, with your name and skin.": "Optional. Einzelspieler, LAN und deine eigenen Welten laufen ohne eins; Online-Server wie Hypixel brauchen ein Microsoft-Konto, mit deinem Namen und Skin.",
   "Optional. Single player, LAN and your own worlds play without an account; online servers such as Hypixel need a Microsoft account that owns Minecraft: Java Edition, with your name and skin.": "Optional. Einzelspieler, LAN und deine eigenen Welten laufen ohne Konto; Online-Server wie Hypixel brauchen ein Microsoft-Konto, dem Minecraft: Java Edition gehört, mit deinem Namen und Skin.",
   "Optional. Online servers such as Hypixel need a Microsoft account; playing offline needs none.": "Optional. Online-Server wie Hypixel brauchen ein Microsoft-Konto; offline zu spielen braucht keins.",
-  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers and downloading Minecraft from Mojang need one.": "Diese Launcher-Version hat keine Microsoft-Anmeldung (HORIZON_MSA_CLIENT_ID): Offline spielen funktioniert, aber Online-Server und der Download von Minecraft von Mojang brauchen eine.",
-  "Not prepared. Choose a Minecraft install that has {version}. Playing needs no account; downloading it from Mojang needs one that owns it.": "Nicht vorbereitet. Wähle eine Minecraft-Installation mit {version}. Zum Spielen ist kein Konto nötig; für den Download von Mojang brauchst du ein Konto, dem das Spiel gehört.",
   "Sign in with a Microsoft account that owns Minecraft: Java Edition": "Melde dich mit einem Microsoft-Konto an, dem Minecraft: Java Edition gehört",
   "Download files": "Dateien herunterladen",
-  "Check PC for files": "PC auf Dateien prüfen"
+  "Check PC for files": "PC auf Dateien prüfen",
+  "Not prepared. Play downloads Minecraft {version} from Mojang and prepares it.": "Nicht vorbereitet. Play lädt Minecraft {version} von Mojang herunter und bereitet es vor.",
+  "Not prepared. Play uses Minecraft {version} from your own install, or downloads it from Mojang.": "Nicht vorbereitet. Play nutzt Minecraft {version} aus deiner eigenen Installation oder lädt es von Mojang herunter.",
+  "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers need one.": "Diese Launcher-Version hat keine Microsoft-Anmeldung (HORIZON_MSA_CLIENT_ID): Offline spielen funktioniert, aber Online-Server brauchen eine."
 }

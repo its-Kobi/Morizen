@@ -5,9 +5,9 @@
 //! reads once (`--session-file`), never on its command line. Tokens never reach logs, errors or
 //! output.
 //!
-//! The owner check ([`launch`]): it decides whether an account owns Minecraft: Java Edition, so
-//! the launcher may download the game for it. It is not a gate on playing: a Microsoft account is
-//! optional, and without one the game starts offline under an offline name
+//! The owner check ([`launch`]): it decides whether an account owns Minecraft: Java Edition, which
+//! Java instances need for their session. It is not a gate on playing or downloading: a Microsoft
+//! account is optional, and without one the game starts offline under an offline name
 //! ([`launch_for_game`]). Online servers need an account; single player, worlds and LAN do not.
 //! The game binary itself, its harnesses and the servers don't go through the launcher at all.
 //!
@@ -23,9 +23,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub const SERVICE: &str = "dev.playhorizon.launcher";
 const SCOPE: &str = "XboxLive.signin offline_access";
 pub const NOT_CONFIGURED: &str =
-    "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers and downloading Minecraft from Mojang need one.";
+    "This build of the launcher has no Microsoft sign-in (HORIZON_MSA_CLIENT_ID): playing offline works, but online servers need one.";
 /// What an owner-required operation says while no account here owns the game. Morizen itself
-/// still plays offline; Mojang downloads and Java instances use this error.
+/// still plays offline; Java instances use this error.
 pub const NEEDS_OWNER: &str = "Sign in with a Microsoft account that owns Minecraft: Java Edition";
 const DOES_NOT_OWN: &str = "This account doesn't own Minecraft: Java Edition.";
 const NO_PROFILE: &str =
@@ -1141,9 +1141,8 @@ pub fn launch(
 
 /// The optional account check before the game starts. When no account owns Minecraft: Java
 /// Edition the game still starts, offline, without a session or an `owner`; a selected account's
-/// reason is kept for the launcher to show. Downloads never come through here:
-/// `backend::download_for_owner` asks [`launch`] itself, so playing without an account never
-/// downloads the game.
+/// reason is kept for the launcher to show. Downloads never come through here: Mojang's public
+/// files are fetched without an account (`backend::download_from_mojang`).
 pub fn launch_for_game(
     ep: &Endpoints,
     client_id: Option<&str>,

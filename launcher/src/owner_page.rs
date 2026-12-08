@@ -1,7 +1,7 @@
-//! The Microsoft account screen (`horizon_launcher::account`): it asks for a Microsoft account
-//! that owns Minecraft: Java Edition, which only downloading the game and online servers need.
-//! Nothing opens it on its own: the player asks for it (Settings' account row, "Sign in to
-//! download", or an account row). The sign-in runs on it, code and all.
+//! The Microsoft account screen (`horizon_launcher::account`): a Microsoft account is optional;
+//! authenticated online servers and Java instances use it, Morizen's own game does not, and
+//! downloads need none either. Nothing opens it on its own: the player asks for it (Settings'
+//! account row or an account row). The sign-in runs on it, code and all.
 use super::*;
 
 impl Launcher {

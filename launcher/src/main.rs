@@ -211,8 +211,8 @@ struct Launcher {
     sign_in_state: Option<SignInState>,
     /// What to say when the keychain doesn't keep sign-ins ([`account::no_keychain`]).
     keychain: Option<String>,
-    /// Whether an account here owns the game, by the keychain's last answers (what a download
-    /// needs; playing needs none); none until the keychain has been read.
+    /// Whether an account here owns the game, by the keychain's last answers (what online
+    /// servers and Java instances need); none until the keychain has been read.
     owner: Option<bool>,
     /// The player asked to sign in (Settings' account row, a download, a server): the Microsoft
     /// account screen is open.
@@ -1098,8 +1098,8 @@ impl Launcher {
         });
     }
 
-    /// Prepares the selected version, its Minecraft files from the player's install or, for an
-    /// owner who asks, from Mojang.
+    /// Prepares the selected version, its Minecraft files from the player's install or from
+    /// Mojang's public files (no Microsoft account needed for either).
     fn prepare(&mut self, from: backend::MinecraftFrom) {
         let Some(tag) = self.selected().cloned() else {
             return;
@@ -2481,31 +2481,23 @@ impl Launcher {
             );
 
         // Not prepared: Play itself is the simplest path: it prepares the version from the
-        // player's own Minecraft (the folder is found automatically) and starts the game. The
-        // other two ways are offered beside it. Downloading Minecraft from Mojang needs a
-        // signed-in account that owns it; playing does not need any account.
+        // player's own Minecraft (the folder is found automatically) or from Mojang's public
+        // files, and starts the game. No Microsoft account is asked for either way.
         let not_prepared = !prepared && !self.preparing;
         let no_install = self.settings.minecraft_dir.is_none();
         let resources_value = if self.preparing {
             tr("Preparing…").to_string()
         } else if not_prepared {
-            match (self.owner_shown(), no_install) {
-                (Some(true), true) => trf(
-                    "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.",
+            if no_install {
+                trf(
+                    "Not prepared. Play downloads Minecraft {version} from Mojang and prepares it.",
                     &[("version", &version)],
-                ),
-                (Some(true), false) => trf(
-                    "Not prepared. Play uses Minecraft {version} from your own install; you can also let Morizen download it from Mojang.",
+                )
+            } else {
+                trf(
+                    "Not prepared. Play uses Minecraft {version} from your own install, or downloads it from Mojang.",
                     &[("version", &version)],
-                ),
-                (_, false) => trf(
-                    "Not prepared. Play uses Minecraft {version} from your own install. No account needed; downloading it from Mojang needs a Microsoft account that owns it.",
-                    &[("version", &version)],
-                ),
-                (_, true) => trf(
-                    "Not prepared. Choose a Minecraft install that has {version}. Playing needs no account; downloading it from Mojang needs one that owns it.",
-                    &[("version", &version)],
-                ),
+                )
             }
         } else {
             backend::resources_summary(prepared, !silent, &version)
@@ -2520,10 +2512,7 @@ impl Launcher {
             check = disabled(check);
         } else {
             download = download.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                match this.owner_shown() {
-                    Some(true) => this.prepare(backend::MinecraftFrom::Mojang),
-                    _ => this.sign_in_to_play(),
-                }
+                this.prepare(backend::MinecraftFrom::Mojang);
                 cx.notify();
             }));
             check = check.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {

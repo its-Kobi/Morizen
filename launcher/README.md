@@ -25,8 +25,8 @@ The opening, then Play ([clip](docs/opening.webm)):
   preparation reuses checksum-verified game jars and libraries from the current
   or another installed Morizen version, so the original Minecraft install is
   only required when no valid imported copy exists.
-- **Download and prepare**: for a signed-in account that owns the game (asked again first),
-  the launcher downloads the pinned version from Mojang itself (piston-meta, piston-data,
+- **Download and prepare**: no account is needed; the launcher downloads the pinned version
+  from Mojang itself (piston-meta, piston-data,
   libraries.minecraft.net, resources.download.minecraft.net; never a mirror) into `minecraft/`
   in its data folder, in the official launcher's layout: the version file, the client jar, this
   system's libraries, the asset index and the assets. Every file must have the size and sha1
@@ -34,8 +34,8 @@ The opening, then Play ([clip](docs/opening.webm)):
   so the next try goes on from there. **From my install** prepares from the player's own launcher
   instead. **Play** on a version not prepared yet uses that account-free path and then starts the
   game. If no local launcher has the pinned Minecraft version, the page keeps Play available but
-  explains that the player must either choose an install that has it or sign in to download it from
-  Mojang. `horizon-launcher prepare --download` is the explicit download path.
+  downloads it from Mojang on demand. `horizon-launcher prepare --download` is the explicit
+  download path.
 - **Mods**: search Modrinth (CurseForge support is coming soon) for resource
   packs and modpacks, each marked Works, Partly or Doesn't run in
   Morizen; Java mod jars are never offered. Install puts a pack and what it needs in
@@ -411,8 +411,9 @@ start Morizen offline without one; offline names, their optional skins and capes
 LAN and offline-mode servers all work. An account that does not own the game, an expired sign-in
 or no network does not stop Play—it falls back to offline mode and explains why.
 
-An account that owns Minecraft: Java Edition is needed only to download Minecraft from Mojang and
-to join authenticated online servers such as Hypixel under the account's name and skin. Settings →
+An account that owns Minecraft: Java Edition is needed only to join authenticated online servers
+such as Hypixel under the account's name and skin (and by Java instances, whose game asks for one);
+downloading Minecraft from Mojang needs none. Settings →
 Accounts signs in: the launcher shows a code, you enter it at microsoft.com/link, and the launcher
 checks ownership. The sign-in screen opens only when the player asks for it; it is never an opening
 gate. Tokens live in the system keychain (Keychain, Credential Manager, or the Secret Service on
