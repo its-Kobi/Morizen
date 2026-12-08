@@ -1,7 +1,8 @@
 name: Morizen launcher
 
 # Morizen publishes only its launcher. The game itself is downloaded from the signed releases of
-# horizon-rust/horizon; no game executable is built or put in this release.
+# eltanschauung/horizon (the live fork of Horizon); no game executable is built or put in this
+# release.
 on:
   push:
     branches: [main]
@@ -11,7 +12,47 @@ permissions:
   contents: read
 
 jobs:
+  # The launcher's version and tag, decided before anything is built: the binary carries the
+  # version (HORIZON_LAUNCHER_VERSION) and the release is named after it, so the two cannot drift.
+  # Bumping `launcher/Cargo.toml` is the normal way to ship; when it still names a version that
+  # already has a release, the next patch is used instead, which never rewrites an old release.
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Choose the next launcher version
+        id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cargo_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' launcher/Cargo.toml | head -n1)
+          released=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[].tag_name' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' \
+            | sort -V | tail -n1 || true)
+          released=${released:-0.0.0}
+          if [ "$released" != "$cargo_version" ] \
+            && [ "$(printf '%s\n%s\n' "$released" "$cargo_version" | sort -V | tail -n1)" = "$cargo_version" ]; then
+            version=$cargo_version
+          else
+            IFS=. read -r major minor patch <<<"$released"
+            version="$major.$minor.$((patch + 1))"
+          fi
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "::error::$tag already exists" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Publishing $tag" >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +87,10 @@ jobs:
       # The fixed release tag cannot identify its contents, so the launcher and release notes both
       # carry the commit id. Future launchers compare it when checking for an update.
       HORIZON_LAUNCHER_BUILD: ${{ github.sha }}
+      # The version and tag this build is released as: the window, the CLI and `own_tag` read them,
+      # so an update installs a launcher that says the same version as its release.
+      HORIZON_LAUNCHER_VERSION: ${{ needs.version.outputs.version }}
+      HORIZON_LAUNCHER_TAG: ${{ needs.version.outputs.tag }}
     defaults:
       run:
         working-directory: launcher
@@ -84,8 +129,9 @@ jobs:
           ============================
 
           Start horizon-launcher.exe. Game versions are the official signed Horizon Rust builds
-          from horizon-rust/horizon. Open Mods in the launcher to add or remove reviewed projects
-          from https://playhorizon.dev/mods without downloading files by hand.
+          from https://github.com/eltanschauung/horizon/releases. Open Mods in the launcher to add
+          or remove reviewed projects from https://playhorizon.dev/mods without downloading files
+          by hand.
 
           This archive contains the launcher only; it does not bundle the game.
           '@ | Set-Content "$app/README.txt" -Encoding utf8
@@ -104,8 +150,9 @@ jobs:
           ==========================
 
           Run ./horizon-launcher. Game versions are the official signed Horizon Rust builds from
-          horizon-rust/horizon. Open Mods in the launcher to add or remove reviewed projects from
-          https://playhorizon.dev/mods without downloading files by hand.
+          https://github.com/eltanschauung/horizon/releases. Open Mods in the launcher to add or
+          remove reviewed projects from https://playhorizon.dev/mods without downloading files by
+          hand.
 
           This archive contains the launcher only; it does not bundle the game.
           EOF
@@ -119,7 +166,7 @@ jobs:
 
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -131,14 +178,58 @@ jobs:
           pattern: morizen-launcher-*
           path: dist
           merge-multiple: true
-      - name: Sign the launchers
+      # The numbered release is what installed launchers look for: they only compare versioned
+      # tags, so publishing here (and never rewriting an old one) is what makes their update
+      # button work. The signature covers the tag, so it is made once per release.
+      - name: Sign the ${{ needs.version.outputs.tag }} launchers
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: bash tools/ci/sign_release.sh "${{ needs.version.outputs.tag }}" dist/morizen-launcher-*
+      - name: Publish the numbered release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/version-notes.md" <<EOF
+          # Morizen $VERSION
+
+          The stable Morizen release.
+
+          - **Windows x64:** \`morizen-launcher-windows-x64.zip\`
+          - **Windows 32-bit:** \`morizen-launcher-windows-x86.zip\`
+          - **Linux x64:** \`morizen-launcher-linux-x86_64.tar.gz\`
+          - **Android arm64:** \`morizen-android-arm64.apk\` (built by the Android workflow and
+            attached to this release)
+          - **Android 32-bit (armv7):** \`morizen-android-armv7.apk\` (for older 32-bit phones,
+            built by the Android workflow and attached to this release)
+
+          The launcher installs the game itself: Minecraft Rust builds come from the signed
+          releases of [\`eltanschauung/horizon\`](https://github.com/eltanschauung/horizon).
+          Each launcher archive contains the launcher only, not the game. The Android app
+          ships no Mojang file either: it downloads Minecraft 26.3 from Mojang on the device.
+          EOF
+          printf '\n<!-- morizen-build: %s -->\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/version-notes.md"
+          gh release create "$TAG" --title "Morizen $VERSION" \
+            --notes-file "$RUNNER_TEMP/version-notes.md"
+          gh release upload "$TAG" \
+            dist/morizen-launcher-windows-x64.zip \
+            dist/morizen-launcher-windows-x86.zip \
+            dist/morizen-launcher-linux-x86_64.tar.gz \
+            dist/SHA256SUMS dist/SHA256SUMS.sig
+      # The fixed "install this one" release keeps the newest launcher for people who land on the
+      # repo page. Its tag cannot carry the version, so the notes' build marker identifies it.
+      - name: Sign the release-launcher archives
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: bash tools/ci/sign_release.sh release-launcher dist/morizen-launcher-*
       - name: Publish release-launcher
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
+          set -euo pipefail
           cat > "$RUNNER_TEMP/launcher-notes.md" <<'EOF'
           # **This is the one you install.**
 
@@ -153,14 +244,15 @@ jobs:
           for older PCs and tablets (i686).
 
           - Minecraft Rust game versions come from the original, signed
-            [`horizon-rust/horizon`](https://github.com/horizon-rust/horizon/releases) releases.
-          - Morizen launcher updates come from this release.
+            [`eltanschauung/horizon`](https://github.com/eltanschauung/horizon/releases) releases.
+          - Morizen launcher updates come from this release and the numbered releases.
           - The **Mods** page installs and removes reviewed projects from the official
             [Horizon mods catalogue](https://playhorizon.dev/mods) inside the launcher.
           - Modrinth and CurseForge are not offered.
 
           Each archive contains **only the launcher**, not the game.
           EOF
+          printf '\n_This launcher is Morizen %s._\n' "$VERSION" >> "$RUNNER_TEMP/launcher-notes.md"
           printf '\n<!-- morizen-build: %s -->\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/launcher-notes.md"
           if gh release view release-launcher > /dev/null 2>&1; then
             gh release edit release-launcher \
@@ -172,37 +264,6 @@ jobs:
               --notes-file "$RUNNER_TEMP/launcher-notes.md" --latest
           fi
           gh release upload release-launcher \
-            dist/morizen-launcher-windows-x64.zip \
-            dist/morizen-launcher-windows-x86.zip \
-            dist/morizen-launcher-linux-x86_64.tar.gz \
-            dist/SHA256SUMS dist/SHA256SUMS.sig --clobber
-          # The numbered release is the one people link to; the Android workflow adds the APK
-          # to the same tag (`v<version>`) when its build finishes.
-          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' launcher/Cargo.toml | head -n1)
-          tag="v$version"
-          if ! gh release view "$tag" > /dev/null 2>&1; then
-            cat > "$RUNNER_TEMP/version-notes.md" <<EOF
-          # Morizen $version
-
-          The stable Morizen release.
-
-          - **Windows x64:** \`morizen-launcher-windows-x64.zip\`
-          - **Windows 32-bit:** \`morizen-launcher-windows-x86.zip\`
-          - **Linux x64:** \`morizen-launcher-linux-x86_64.tar.gz\`
-          - **Android arm64:** \`morizen-android-arm64.apk\` (built by the Android workflow and
-            attached to this release)
-          - **Android 32-bit (armv7):** \`morizen-android-armv7.apk\` (for older 32-bit phones,
-            built by the Android workflow and attached to this release)
-
-          The launcher installs the game itself: Minecraft Rust builds come from the signed
-          releases of [\`horizon-rust/horizon\`](https://github.com/horizon-rust/horizon).
-          Each launcher archive contains the launcher only, not the game. The Android app
-          ships no Mojang file either: it downloads Minecraft 26.3 from Mojang on the device.
-          EOF
-            gh release create "$tag" --title "Morizen $version" \
-              --notes-file "$RUNNER_TEMP/version-notes.md"
-          fi
-          gh release upload "$tag" \
             dist/morizen-launcher-windows-x64.zip \
             dist/morizen-launcher-windows-x86.zip \
             dist/morizen-launcher-linux-x86_64.tar.gz \
