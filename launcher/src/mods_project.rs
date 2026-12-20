@@ -103,14 +103,14 @@ impl Launcher {
                 return;
             };
             let d = source.details(&p);
-            let _ = tx.send(Event::Loaded(Loaded::Details(key.clone(), d)));
+            let _ = tx.send(Event::Loaded(Box::new(Loaded::Details(key.clone(), d))));
             let v = source.versions(&p).map(|versions| {
                 versions
                     .into_iter()
                     .map(|version| ProjectVersion { version })
                     .collect()
             });
-            let _ = tx.send(Event::Loaded(Loaded::Versions(key, v)));
+            let _ = tx.send(Event::Loaded(Box::new(Loaded::Versions(key, v))));
         });
         self.mods.browse.open = Some(Opened {
             project,
@@ -151,7 +151,7 @@ impl Launcher {
                     };
                     let path = images::fetch(&home, &url, size).ok();
                     if tx
-                        .send(Event::Loaded(Loaded::Image((url, size), path)))
+                        .send(Event::Loaded(Box::new(Loaded::Image((url, size), path))))
                         .is_err()
                     {
                         break;

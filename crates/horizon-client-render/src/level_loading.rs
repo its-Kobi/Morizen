@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn the_loading_logo_is_centred_four_by_one() {
         let (x, y, half_width, logo_height) = logo_layout(1280.0, 720.0);
-        assert_eq!((x, y, half_width, logo_height), (420, 270, 220, 110));
+        assert_eq!((x, y, half_width, logo_height), (280, 270, 360, 180));
         assert_eq!(x * 2 + half_width * 2, 1280);
         assert_eq!(y + logo_height / 2, 360);
     }

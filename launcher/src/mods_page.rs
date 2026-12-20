@@ -29,7 +29,7 @@ pub(super) enum Event {
     /// Registry files taken down that the launcher turned off.
     TakenDown(Vec<String>),
     /// A project page's part, an image or a filter's values (`mods_project`).
-    Loaded(super::mods_project::Loaded),
+    Loaded(Box<super::mods_project::Loaded>),
 }
 
 pub(super) struct Mods {
@@ -299,7 +299,7 @@ impl Launcher {
             self.world_packs.reread();
         }
         for l in loaded {
-            self.mods_loaded(l);
+            self.mods_loaded(*l);
         }
         changed
     }
