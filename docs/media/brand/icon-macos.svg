@@ -1,12 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <title>Morizen</title>
-  <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="183"/></clipPath>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2a27"/>
+      <stop offset="1" stop-color="#12100e"/>
+    </linearGradient>
+  </defs>
   <g clip-path="url(#tile)">
-    <rect x="100" y="100" width="824" height="824" fill="#0f0d0a"/>
-    <g transform="translate(100 100) scale(51.5)">
-      <g fill="#f5f3ea"><rect x="4" y="3" width="2" height="4"/><rect x="10" y="3" width="2" height="4"/></g>
-      <g fill="#a8a293" opacity=".5"><rect x="4" y="8" width="2" height="4"/><rect x="10" y="8" width="2" height="4"/></g>
-      <rect y="7" width="16" height="1" fill="#ffd21e"/>
-    </g>
+    <rect x="100" y="100" width="824" height="824" fill="#ffd426"/>
+    <rect x="149" y="149" width="726" height="726" rx="134" fill="url(#face)"/>
+    <g fill="#f5f3ea"><rect x="329" y="284" width="93" height="183"/><rect x="602" y="284" width="93" height="183"/></g>
+    <g fill="#d6be63"><rect x="329" y="512" width="93" height="182"/><rect x="602" y="512" width="93" height="182"/></g>
+    <rect x="149" y="467" width="726" height="45" fill="#ffd426"/>
   </g>
 </svg>

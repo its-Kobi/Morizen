@@ -1,8 +1,7 @@
 name: Morizen launcher
 
 # Morizen publishes only its launcher. The game itself is downloaded from the signed releases of
-# eltanschauung/horizon (the live fork of Horizon); no game executable is built or put in this
-# release.
+# horizon-rust/horizon; no game executable is built or put in this release.
 on:
   push:
     branches: [main]
@@ -135,7 +134,7 @@ jobs:
           ============================
 
           Start horizon-launcher.exe. Game versions are the official signed Horizon Rust builds
-          from https://github.com/eltanschauung/horizon/releases. Open Mods in the launcher to add
+          from https://github.com/horizon-rust/horizon/releases. Open Mods in the launcher to add
           or remove reviewed projects from https://playhorizon.dev/mods without downloading files
           by hand.
 
@@ -156,7 +155,7 @@ jobs:
           ==========================
 
           Run ./horizon-launcher. Game versions are the official signed Horizon Rust builds from
-          https://github.com/eltanschauung/horizon/releases. Open Mods in the launcher to add or
+          https://github.com/horizon-rust/horizon/releases. Open Mods in the launcher to add or
           remove reviewed projects from https://playhorizon.dev/mods without downloading files by
           hand.
 
@@ -212,7 +211,7 @@ jobs:
           same version; a launcher-only release has none.
 
           The launcher installs the game itself: Minecraft Rust builds come from the signed
-          releases of [\`eltanschauung/horizon\`](https://github.com/eltanschauung/horizon).
+          releases of [\`horizon-rust/horizon\`](https://github.com/horizon-rust/horizon).
           Each launcher archive contains the launcher only, not the game. The Android app
           ships no Mojang file either: it downloads Minecraft 26.3 from Mojang on the device.
           EOF
@@ -250,7 +249,7 @@ jobs:
           for older PCs and tablets (i686).
 
           - Minecraft Rust game versions come from the original, signed
-            [`eltanschauung/horizon`](https://github.com/eltanschauung/horizon/releases) releases.
+            [`horizon-rust/horizon`](https://github.com/horizon-rust/horizon/releases) releases.
           - Morizen launcher updates come from this release and the numbered releases.
           - The **Mods** page installs and removes reviewed projects from the official
             [Horizon mods catalogue](https://playhorizon.dev/mods) inside the launcher.

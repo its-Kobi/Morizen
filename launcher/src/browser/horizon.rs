@@ -218,8 +218,9 @@ fn kind_of(kind: &index::Kind) -> Option<Kind> {
         index::Kind::ResourcePack => Some(Kind::ResourcePack),
         index::Kind::Modpack => Some(Kind::Modpack),
         index::Kind::Shader => Some(Kind::Shader),
-        // Mixin mods: installed beside the others, compiled into the game by `native_mods`.
-        index::Kind::NativeMod => Some(Kind::Mod),
+        // Mixin mods compile into the game with a Rust toolchain; this launcher installs
+        // only ready-to-use mods, so they stay out of its listing.
+        index::Kind::NativeMod => None,
         index::Kind::Other(_) => None,
     }
 }

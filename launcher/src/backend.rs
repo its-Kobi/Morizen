@@ -11,14 +11,10 @@ use std::sync::{Arc, Mutex};
 
 /// The upstream engine repository whose releases Morizen installs, and whose pre-signing release
 /// pins are in `crates/horizon-release-sign/legacy-releases.txt`.
-///
-/// `horizon-rust/horizon` was removed from GitHub in late 2026 (every API call answers 404), so the
-/// legacy pins are all that is kept of it: no build is fetched from there any more.
 pub const REPO: &str = "horizon-rust/horizon";
-/// The game builds players install: the live Horizon fork (`eltanschauung/horizon`), which publishes
-/// the same asset names and signs with its own key (listed in `release-keys.txt`). Its builds are
-/// `snapshot-<date>-<commit>` pre-releases, the successor of the old `nightly` channel.
-pub const GAME_REPO: &str = "eltanschauung/horizon";
+/// The game builds players install: Horizon's own releases (`horizon-rust/horizon`). They sign
+/// with Horizon's key (listed in `release-keys.txt`).
+pub const GAME_REPO: &str = "horizon-rust/horizon";
 /// This fork's repository: the launcher players download, and the only source of launcher
 /// self-updates. It never offers an upstream launcher instead.
 pub const LAUNCHER_REPO: &str = "its-Kobi/Morizen";
@@ -2925,10 +2921,6 @@ pub enum Msg {
     PackDone(Result<Box<crate::modpacks::Imported>, String>),
     /// How many play Morizen now, or none when the server can't be reached (`telemetry`).
     Playing(Option<u64>),
-    /// Where the native-mods build is (`native_mods::Step::label`).
-    NativeProgress(String),
-    /// The native-mods build ended: the version built, or why not.
-    Native(Result<String, String>),
     /// A Java instance's game is ready to start (`java_game`, wrapped): the instance's id and
     /// game folder, and the command or why not.
     /// A Java instance's game ready to start, and its variables for the post-exit command.
@@ -3102,13 +3094,6 @@ pub struct Settings {
     /// first-run question, or on the Play page once if they answered that before it existed.
     #[serde(default)]
     pub ping_notice_seen: bool,
-    /// Seconds the sidebar's partner banner has been on screen, over every start, up to
-    /// `partner::SEEN_BEFORE_HIDE`: only then can the player hide it.
-    #[serde(default)]
-    pub partner_seen_secs: u64,
-    /// The player hid the sidebar's partner banner. The Servers page keeps its own.
-    #[serde(default)]
-    pub partner_hidden: bool,
     /// What the window does while the game runs. Stays by default.
     #[serde(default)]
     pub while_playing: WhilePlaying,
@@ -3520,12 +3505,10 @@ mod tests {
         assert_eq!(launcher, ["launcher-v9.0.0"]);
     }
 
-    /// Game builds come from the live Horizon fork; launcher updates stay in this fork. The old
-    /// upstream repository is gone from GitHub (404), kept only for the legacy release pins.
+    /// Game builds come from Horizon's own repository; launcher updates stay in this fork.
     #[test]
-    fn the_live_fork_publishes_games_and_morizen_publishes_the_launcher() {
-        assert_eq!(GAME_REPO, "eltanschauung/horizon");
-        assert_ne!(GAME_REPO, REPO);
+    fn horizon_publishes_games_and_morizen_publishes_the_launcher() {
+        assert_eq!(GAME_REPO, "horizon-rust/horizon");
         assert_eq!(REPO, "horizon-rust/horizon");
         assert_eq!(LAUNCHER_REPO, "its-Kobi/Morizen");
         assert_ne!(GAME_REPO, LAUNCHER_REPO);

@@ -346,6 +346,11 @@ impl HudAtlas {
         atlas.pixels = Vec::new();
         Ok(atlas)
     }
+    /// The boot screen's atlas: the fonts and the title logos from the game's
+    /// own resources, ready before the GUI atlas the packs build.
+    pub fn boot(root: &Path) -> Result<Self> {
+        Self::pack(root, root, &["font", "gui/title"], false)
+    }
     /// Shelf placements of `images` (tallest first) in the narrowest atlas
     /// width from 4096 up that keeps the atlas, glyph rows included, within
     /// `max` texels a side; and the first row free for glyphs. High-resolution

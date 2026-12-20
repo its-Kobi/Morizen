@@ -34,12 +34,14 @@ fn hud(index: &Index) -> Project {
 }
 
 #[test]
-fn native_registry_entries_are_mods_that_say_they_run_native_code() {
-    assert_eq!(kind_of(&index::Kind::NativeMod), Some(Kind::Mod));
+fn native_registry_entries_are_hidden_from_this_launcher() {
+    assert_eq!(kind_of(&index::Kind::NativeMod), None);
     let mut index = sample();
+    let hidden = index.projects[0].id.clone();
     index.projects[0].kind = index::Kind::NativeMod;
     let found = search(&index, &Query::new("", Kind::Mod));
-    assert!(found.iter().any(|p| p.id == index.projects[0].id));
+    assert!(found.iter().all(|p| p.id != hidden));
+    assert!(project_of(index.project(&hidden).unwrap()).is_none());
     let entry = |file: &str| {
         serde_json::from_value::<installed::Entry>(serde_json::json!({
             "source": "morizen", "project": "p", "slug": "p", "title": "P", "kind": "mod",

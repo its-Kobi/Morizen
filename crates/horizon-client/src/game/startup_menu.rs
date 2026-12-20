@@ -648,13 +648,29 @@ impl Loading {
     }
 
     pub(super) fn draw_menu(&mut self, batch: &mut HudBatch) {
-        let Some(gui) = &self.gui else { return };
-        if self.menu.pending.is_some() {
-            horizon_client::level_loading::draw_progress(
+        let Some(gui) = &self.gui else {
+            // The game's own fonts and title logos draw the overlay until the
+            // pack's GUI atlas is ready.
+            if let Some(boot) = &self.boot {
+                horizon_client::level_loading::draw_loading_overlay(
+                    batch,
+                    boot,
+                    self.progress.line(),
+                    self.progress.fraction(),
+                    self.settings.file.bool("darkMojangStudiosBackground"),
+                );
+            }
+            return;
+        };
+        if self.menu.pending.is_some()
+            || (self.loaded.is_none() && !self.menu.options_open && !self.menu.reload_packs)
+        {
+            horizon_client::level_loading::draw_loading_overlay(
                 batch,
                 &gui.atlas,
                 self.progress.line(),
                 self.progress.fraction(),
+                self.settings.file.bool("darkMojangStudiosBackground"),
             );
         } else if let Some((win, frame)) = &mut self.menu.win {
             let now = Instant::now();
@@ -739,6 +755,7 @@ mod tests {
             window: None,
             renderer: None,
             gui: None,
+            boot: None,
             settings: Settings::default(),
             fullscreen: horizon_client::window::FullscreenState::new(false),
             options: None,

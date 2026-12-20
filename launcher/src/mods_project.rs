@@ -7,13 +7,13 @@
 //!   the project's links.
 //! - Icons and gallery images come from the source's image servers at run time, cached on disk;
 //!   a placeholder stands in until one arrives.
-use super::mods_page::{Checking, Event};
+use super::mods_page::Event;
 use super::*;
 use gpui::img;
 use horizon_launcher::browser::{
     self,
     details::{Details, Filters},
-    images, java, Kind as PackKind, Project, SourceId, Support, Version,
+    images, Kind as PackKind, Project, SourceId, Support, Version,
 };
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -40,14 +40,11 @@ pub(super) struct Opened {
     details: Option<Result<Arc<Details>, String>>,
     versions: Option<Result<Arc<[ProjectVersion]>, String>>,
     version_list: cull::Cull,
-    checked_versions: HashMap<String, horizon_port_pack::check::Verdict>,
 }
 
-/// Cached verdicts are read with the version request, never while drawing a frame.
 #[derive(Clone)]
 pub(super) struct ProjectVersion {
     version: Version,
-    verdict: Option<horizon_port_pack::check::Verdict>,
 }
 
 /// The project page and images' share of the Mods page's state.
@@ -64,11 +61,6 @@ pub(super) struct Browse {
 pub(super) enum Loaded {
     Details((SourceId, String), Result<Details, String>),
     Versions((SourceId, String), Result<Vec<ProjectVersion>, String>),
-    Checked(
-        (SourceId, String),
-        String,
-        horizon_port_pack::check::Verdict,
-    ),
     Image((String, u32), Option<PathBuf>),
 }
 
@@ -92,14 +84,7 @@ impl Launcher {
             Loaded::Versions(key, v) => {
                 if let Some(o) = open(b, &key) {
                     o.versions = Some(v.map(Arc::from));
-                    o.apply_checks();
                     o.version_list.reset();
-                }
-            }
-            Loaded::Checked(key, version, verdict) => {
-                if let Some(o) = open(b, &key) {
-                    o.checked_versions.insert(version, verdict);
-                    o.apply_checks();
                 }
             }
             Loaded::Image(key, path) => {
@@ -120,18 +105,9 @@ impl Launcher {
             let d = source.details(&p);
             let _ = tx.send(Event::Loaded(Loaded::Details(key.clone(), d)));
             let v = source.versions(&p).map(|versions| {
-                let home = backend::game_home();
                 versions
                     .into_iter()
-                    .map(|version| {
-                        let verdict = version.file().and_then(|file| {
-                            (p.kind == PackKind::Mod)
-                                .then(|| java::cached(&home, file))
-                                .flatten()
-                                .map(|check| check.verdict)
-                        });
-                        ProjectVersion { version, verdict }
-                    })
+                    .map(|version| ProjectVersion { version })
                     .collect()
             });
             let _ = tx.send(Event::Loaded(Loaded::Versions(key, v)));
@@ -142,7 +118,6 @@ impl Launcher {
             details: None,
             versions: None,
             version_list: cull::Cull::default(),
-            checked_versions: HashMap::new(),
         });
     }
 
@@ -244,21 +219,14 @@ impl Launcher {
         let icon = self.mods_icon(&p, 72.);
         let busy = self.mods.busy.as_ref().map(|b| b.0.clone());
         let installed = self.mods.entry(&p).is_some();
-        let checking = self.mods.checking(&p);
         let mut action = div().flex().items_center().gap(px(8.)).child(
-            caps(if checking {
-                "Checking"
-            } else {
-                support.label()
-            })
-            .flex_none()
-            .text_color(color),
+            caps(support.label()).flex_none().text_color(color),
         );
         if busy.as_deref() == Some(p.id.as_str()) {
             action = action.child(caps("Installing").text_color(t.accent));
         } else if installed {
             action = action.child(caps("Installed").text_color(t.muted));
-        } else if support.installable() && !checking {
+        } else if support.installable() {
             let label = if p.kind == PackKind::Modpack {
                 "Import"
             } else {
@@ -332,27 +300,6 @@ impl Launcher {
                     .text_color(t.ink_soft)
                     .child(why.to_string()),
             );
-        }
-        if let Some(Checking::Done(c)) = self.mods.checks.get(&(p.source, p.id.clone())) {
-            let lines = |title: &str, list: &[String]| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.))
-                    .child(caps(title).text_color(t.muted))
-                    .children(
-                        list.iter()
-                            .map(|l| text(theme::CAPTION).text_color(t.ink_soft).child(l.clone())),
-                    )
-            };
-            let mut what = div().flex().gap(px(32.));
-            if !c.ports.is_empty() {
-                what = what.child(lines("Ports", &c.ports));
-            }
-            if !c.skipped.is_empty() {
-                what = what.child(lines("Doesn't port", &c.skipped));
-            }
-            page = page.child(what);
         }
         if let Some(Ok(d)) = &details {
             let mut links = div().flex().flex_wrap().gap(px(8.));
@@ -454,9 +401,7 @@ impl Launcher {
                             i + 1,
                             v.number.clone(),
                             Some(detail.join(" · ").into_any_element()),
-                            list[i].verdict.as_ref().map(|verdict| {
-                                caps(verdict.label()).text_color(t.muted).into_any_element()
-                            }),
+                            None,
                             &t,
                         )
                     },
@@ -464,19 +409,5 @@ impl Launcher {
             },
         };
         Some(page.child(body))
-    }
-}
-
-impl Opened {
-    /// A check can finish before or after the version request; retain either event order.
-    fn apply_checks(&mut self) {
-        let Some(Ok(versions)) = &mut self.versions else {
-            return;
-        };
-        for row in Arc::make_mut(versions) {
-            if let Some(verdict) = self.checked_versions.get(&row.version.id) {
-                row.verdict = Some(*verdict);
-            }
-        }
     }
 }

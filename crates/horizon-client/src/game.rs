@@ -15338,6 +15338,7 @@ fn loading_renderer(
     window: Arc<Window>,
     offscreen: bool,
     gui: Option<&UiResources>,
+    boot: Option<&HudAtlas>,
     previous: Option<&Renderer>,
     api: horizon_client::graphics::GraphicsApi,
 ) -> Result<Renderer> {
@@ -15349,7 +15350,7 @@ fn loading_renderer(
         pixels: [0u8; 4].repeat(6),
     };
     let panorama = gui.map_or(&empty_panorama, |gui| gui.panorama.as_ref());
-    let atlas = gui.map(|gui| &gui.atlas);
+    let atlas = gui.map(|gui| &gui.atlas).or(boot);
     let (pixels, width, height) = match atlas {
         Some(atlas) => (atlas.pixels.as_slice(), atlas.width, atlas.height),
         None => (EMPTY_HUD.as_slice(), 1, 1),
@@ -15645,6 +15646,9 @@ struct Loading {
     window: Option<Arc<Window>>,
     renderer: Option<Renderer>,
     gui: Option<UiResources>,
+    /// The fonts and title logos from the game's own resources, drawn on the
+    /// loading screen until the pack's GUI atlas replaces them.
+    boot: Option<HudAtlas>,
     settings: Settings,
     fullscreen: horizon_client::window::FullscreenState,
     options: Option<Options>,
@@ -15700,10 +15704,22 @@ impl Loading {
         };
         horizon_client::telemetry::note_display(&window);
         let offscreen = self.options.as_ref().is_some_and(|o| o.offscreen);
+        let boot_root = self
+            .options
+            .as_ref()
+            .map_or(self.vanilla_root.as_path(), |o| o.resources.as_path());
+        self.boot = match HudAtlas::boot(boot_root) {
+            Ok(atlas) => Some(atlas),
+            Err(e) => {
+                log::warn!("Horizon: boot screen atlas failed: {e}");
+                None
+            }
+        };
         match loading_renderer(
             window.clone(),
             offscreen,
             self.gui.as_ref(),
+            self.boot.as_ref(),
             None,
             self.settings.horizon.api,
         ) {
@@ -15749,6 +15765,7 @@ impl Loading {
         );
         self.menu.set_root(root, &self.settings);
         self.gui = Some(gui);
+        self.boot = None;
         horizon_client::ui_theme::reset_atlas();
         self.apply_menu_settings();
         let Some(window) = self.window.clone() else {
@@ -15762,6 +15779,7 @@ impl Loading {
             window,
             offscreen,
             self.gui.as_ref(),
+            self.boot.as_ref(),
             self.renderer.as_ref(),
             self.settings.horizon.api,
         ) {
@@ -16019,6 +16037,7 @@ fn prepare_loading(
         window: None,
         renderer: None,
         gui: None,
+        boot: None,
         settings,
         fullscreen: horizon_client::window::FullscreenState::new(false),
         options: Some(options),

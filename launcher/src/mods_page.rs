@@ -3,12 +3,9 @@
 use super::line_edit::{self, Key, LineEdit};
 use super::*;
 use horizon_launcher::browser::{
-    self, horizon, installed, java, java_instance, Kind as PackKind, Project, Query, SourceId,
-    Support,
+    self, horizon, installed, java, Kind as PackKind, Project, Query, SourceId, Support,
 };
 use horizon_launcher::modpacks;
-use horizon_port_pack::check::Check;
-use java_instance::Target;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -19,8 +16,6 @@ const KINDS: [(PackKind, &str, &str); 4] = [
     (PackKind::ResourcePack, "Resource packs", "image"),
     (PackKind::Shader, "Shader packs", "zap"),
 ];
-/// Java mods checked at once.
-const CHECKING: usize = 2;
 const PAGE: usize = 20;
 
 pub(super) enum Event {
@@ -29,21 +24,12 @@ pub(super) enum Event {
     Progress(String, f32),
     Done(Result<String, String>, bool),
     Updates(HashMap<(SourceId, String), String>),
-    /// A Java mod's check: its jar read, or why it couldn't be.
-    Checked((SourceId, String), Result<Box<Check>, String>),
     /// What a Morizen registry project says before install: signed or not, what it may do.
     About(HashMap<String, Vec<String>>),
     /// Registry files taken down that the launcher turned off.
     TakenDown(Vec<String>),
     /// A project page's part, an image or a filter's values (`mods_project`).
     Loaded(super::mods_project::Loaded),
-}
-
-/// Where a Java mod's check is.
-pub(super) enum Checking {
-    Running,
-    Done(Box<Check>),
-    Failed(String),
 }
 
 pub(super) struct Mods {
@@ -67,9 +53,6 @@ pub(super) struct Mods {
     pub(super) loaded: bool,
     /// The game folder the browser installs into and lists: the selected instance's.
     home: Option<PathBuf>,
-    /// The selected Java instance's version and loader: its mods and resource packs are the
-    /// source's own files for them, put in as they are.
-    pub(super) java: Option<Target>,
     /// Its worlds (folder, name), the last played first, and the one data packs go into.
     worlds: Vec<(PathBuf, String)>,
     world: Option<PathBuf>,
@@ -78,10 +61,6 @@ pub(super) struct Mods {
     message: Option<Result<String, String>>,
     updates: HashMap<(SourceId, String), String>,
     confirm_remove: Option<String>,
-    /// A native mod's Install waiting for the one-time notice (`native_mods::needs_notice`).
-    native_notice: Option<(SourceId, String, Option<Project>)>,
-    /// Java mods' checks, by source and project.
-    pub(super) checks: HashMap<(SourceId, String), Checking>,
     /// Morizen registry projects' trust and capabilities, by id ([`horizon::trust_and_capabilities`]).
     pub(super) about: HashMap<String, Vec<String>>,
     /// The project page, filters and images.
@@ -151,15 +130,12 @@ impl Mods {
             installed: Vec::new(),
             loaded: false,
             home: None,
-            java: None,
             worlds: Vec::new(),
             world: None,
             busy: None,
             message: None,
-            native_notice: None,
             updates: HashMap::new(),
             confirm_remove: None,
-            checks: HashMap::new(),
             about: HashMap::new(),
             browse: Default::default(),
             tx,
@@ -177,38 +153,9 @@ impl Mods {
             .find(|e| e.source == p.source && e.project == p.id)
     }
 
-    /// The Java instance `kind` goes into as files, when one is selected.
-    pub(super) fn java_for(&self, kind: PackKind) -> Option<&Target> {
-        self.java.as_ref().filter(|t| t.takes(kind))
-    }
-
-    /// Whether a Java mod's check is still to come before it can be installed.
-    pub(super) fn checking(&self, p: &Project) -> bool {
-        self.java_for(p.kind).is_none()
-            && p.kind == PackKind::Mod
-            && p.source != SourceId::Morizen
-            && matches!(
-                self.checks.get(&(p.source, p.id.clone())),
-                None | Some(Checking::Running)
-            )
-            && p.support().installable()
-    }
-
-    /// How well a result runs: a Java mod's from its check once it has one. In a Java
-    /// instance, a result was searched for its version and loader: installing checks the file.
+    /// How well a result runs in Morizen, after the registry's own checks.
     pub(super) fn support(&self, p: &Project) -> Support {
-        if self.java_for(p.kind).is_some() {
-            return Support::Works;
-        }
-        let metadata = p.support();
-        if p.kind != PackKind::Mod || p.source == SourceId::Morizen || !metadata.installable() {
-            return metadata;
-        }
-        match self.checks.get(&(p.source, p.id.clone())) {
-            Some(Checking::Done(c)) => java::support_of(c),
-            Some(Checking::Failed(e)) => Support::Partial(format!("Not checked: {e}")),
-            _ => Support::Partial("Checking its jar…".into()),
-        }
+        p.support()
     }
 }
 
@@ -280,10 +227,8 @@ impl Launcher {
     /// Called with the launcher's other work: what the background sent.
     pub(super) fn mods_tick(&mut self) -> bool {
         let mut changed = false;
-        let mut to_check = Vec::new();
         let mut loaded = Vec::new();
         let mut done = false;
-        let mut native_on = false;
         while let Ok(event) = self.mods.rx.try_recv() {
             changed = true;
             let m = &mut self.mods;
@@ -297,7 +242,6 @@ impl Launcher {
                             m.results.truncate(offset);
                             m.results.extend(found.iter().cloned());
                             m.error = None;
-                            to_check.extend(found);
                         }
                         Err(e) => m.error = Some(e),
                     }
@@ -314,7 +258,6 @@ impl Launcher {
                     m.busy = None;
                     m.message = Some(result);
                     m.installed = installed::Installed::load(&m.home()).entries;
-                    native_on = native_mods::turns_on(native_on, &m.installed);
                     m.installed_list.reset();
                     if modpack {
                         // The Modpacks page reads its list again.
@@ -322,13 +265,6 @@ impl Launcher {
                     }
                 }
                 Event::Updates(found) => m.updates = found,
-                Event::Checked(key, result) => {
-                    let state = match result {
-                        Ok(c) => Checking::Done(c),
-                        Err(e) => Checking::Failed(e),
-                    };
-                    m.checks.insert(key, state);
-                }
                 Event::Loaded(l) => loaded.push(l),
                 Event::About(about) => {
                     // Rows grow by a line: measure them again (`cull`).
@@ -341,12 +277,6 @@ impl Launcher {
                     m.installed_list.reset();
                 }
             }
-        }
-        // A native mod installed: Native mods turn on, so Settings offers its Build.
-        if native_on && !self.settings.native_mods {
-            self.settings.native_mods = true;
-            self.settings.native_mods_noticed = true;
-            self.settings.save();
         }
         // `HORIZON_LAUNCHER_PROJECT=<slug>` (with `HORIZON_LAUNCHER_PAGE=mods`): opens that
         // project's page once a search finds it, for screenshots.
@@ -364,7 +294,6 @@ impl Launcher {
                 }
             }
         }
-        self.mods_check(to_check);
         if done {
             // A data pack put into a world shows in its list on Home.
             self.world_packs.reread();
@@ -434,21 +363,9 @@ impl Launcher {
         });
     }
 
-    /// Turns a Morizen mod the browser installed on or off, as the game's Options > Mods does;
-    /// in a Java instance, renames its file.
+    /// Turns a Morizen mod the browser installed on or off, as the game's Options > Mods does.
     fn mods_switch(&mut self, e: &installed::Entry) {
         let home = self.mods.home();
-        if self.mods.java.is_some() {
-            let on = !java_instance::is_on(&home, e);
-            self.mods.message = Some(java_instance::set_on(&home, e, on).map(|()| {
-                format!(
-                    "{} is {}. The game reads this when it starts.",
-                    e.title,
-                    if on { "on" } else { "off" }
-                )
-            }));
-            return;
-        }
         let Some(id) = horizon::mod_id(e) else {
             return;
         };
@@ -469,60 +386,6 @@ impl Launcher {
         });
     }
 
-    /// Checks the Java mods among `found` that aren't checked yet, a few at a time, on threads:
-    /// a cached check answers at once, else the jar is downloaded and read.
-    fn mods_check(&mut self, found: Vec<Project>) {
-        let m = &mut self.mods;
-        if m.java.is_some() {
-            return;
-        }
-        let todo: Vec<Project> = found
-            .into_iter()
-            .filter(|p| p.kind == PackKind::Mod && p.source != SourceId::Morizen)
-            .filter(|p| p.support().installable())
-            .filter(|p| !m.checks.contains_key(&(p.source, p.id.clone())))
-            .collect();
-        if todo.is_empty() {
-            return;
-        }
-        for p in &todo {
-            m.checks.insert((p.source, p.id.clone()), Checking::Running);
-        }
-        // A version other than 26.3 asked for: check the newest file for 1.21 and later.
-        let everything = m.everything || m.browse.filters.other_version();
-        let tx = m.tx.clone();
-        let queue = std::sync::Mutex::new(todo.into_iter());
-        std::thread::spawn(move || {
-            // Checks are kept in the default game folder, shared by every instance.
-            let home = backend::game_home();
-            std::thread::scope(|s| {
-                for _ in 0..CHECKING {
-                    s.spawn(|| {
-                        while let Some(p) = queue.lock().ok().and_then(|mut q| q.next()) {
-                            let result = browser::source(p.source)
-                                .ok_or_else(|| format!("{} isn't set up.", p.source.label()))
-                                .and_then(|source| {
-                                    java::check_project(&home, &*source, &p, everything, &|_| {})
-                                });
-                            // The project's page, if open, shows the verdict beside its version.
-                            if let Ok((version, check)) = &result {
-                                let key = (p.source, p.id.clone());
-                                let _ =
-                                    tx.send(Event::Loaded(super::mods_project::Loaded::Checked(
-                                        key,
-                                        version.id.clone(),
-                                        check.verdict,
-                                    )));
-                            }
-                            let result = result.map(|(_, check)| Box::new(check));
-                            let _ = tx.send(Event::Checked((p.source, p.id), result));
-                        }
-                    });
-                }
-            });
-        });
-    }
-
     /// Looks for newer versions of what the browser installed.
     fn mods_check_updates(&mut self) {
         let entries = self.mods.installed.clone();
@@ -530,18 +393,13 @@ impl Launcher {
             return;
         }
         let tx = self.mods.tx.clone();
-        let java = self.mods.java.clone();
         std::thread::spawn(move || {
             let mut found = HashMap::new();
             for e in entries {
                 let Some(source) = browser::source(e.source) else {
                     continue;
                 };
-                let newer = match &java {
-                    Some(target) => java_instance::update_for(&*source, target, &e),
-                    None => installed::update_for(&*source, &e),
-                };
-                if let Ok(Some(v)) = newer {
+                if let Ok(Some(v)) = installed::update_for(&*source, &e) {
                     found.insert((e.source, e.project.clone()), v.number);
                 }
             }
@@ -572,7 +430,6 @@ impl Launcher {
         self.mods.updates.clear();
         let tx = self.mods.tx.clone();
         let home = self.mods.home();
-        let java = self.mods.java.clone();
         std::thread::spawn(move || {
             let count = todo.len();
             let (mut done, mut failed) = (Vec::new(), Vec::new());
@@ -588,12 +445,7 @@ impl Launcher {
                     .ok_or_else(|| format!("{} isn't set up", source_id.label()))
                     .and_then(|source| {
                         let p = source.project(&id)?;
-                        match &java {
-                            Some(target) => {
-                                java_instance::install(&*source, target, &p, &home, &step)
-                            }
-                            None => installed::install(&*source, &p, true, &home, &step),
-                        }
+                        installed::install(&*source, &p, true, &home, &step)
                     });
                 match updated {
                     Ok(entries) => done.extend(
@@ -625,18 +477,6 @@ impl Launcher {
         if self.mods.busy.is_some() {
             return;
         }
-        // The first native mod: what it starts, before anything is installed.
-        let first_native = source == SourceId::Morizen
-            && native_mods::needs_notice(
-                self.settings.native_mods,
-                self.settings.native_mods_noticed,
-            )
-            && horizon::is_native_mod(&id);
-        if first_native {
-            self.mods.native_notice = Some((source, id, known));
-            return;
-        }
-        self.mods.native_notice = None;
         self.mods.message = None;
         self.mods.busy = Some((id.clone(), format!("Asking {}…", source.label()), 0.));
         self.mods.updates.remove(&(source, id.clone()));
@@ -648,7 +488,6 @@ impl Launcher {
             .map(|tag| backend::resources(tag));
         let tx = self.mods.tx.clone();
         let home = self.mods.home();
-        let java = self.mods.java.clone();
         let world = self.mods.world.clone().and_then(|path| {
             let (_, name) = self.mods.worlds.iter().find(|(p, _)| *p == path)?;
             Some((path, name.clone()))
@@ -669,17 +508,6 @@ impl Launcher {
                         Some(p) => p,
                         None => source.project(&id)?,
                     };
-                    if let Some(target) = java.as_ref().filter(|t| t.takes(p.kind)) {
-                        let done = java_instance::install(&*source, target, &p, &home, &progress)?;
-                        let names: Vec<String> = done
-                            .iter()
-                            .map(|e| format!("{} {}", e.title, e.number))
-                            .collect();
-                        return Ok(format!(
-                            "Installed {}, checksums checked.",
-                            names.join(", ")
-                        ));
-                    }
                     if p.kind == PackKind::DataPack {
                         let (world, name) =
                             world.ok_or("Pick the world the data pack goes into first.")?;
@@ -802,16 +630,6 @@ impl Launcher {
         let t = self.theme;
         // Packs and mods go into the selected instance: picking another reads its list.
         let home = self.selected_instance().map(|i| i.home.clone());
-        let java = self
-            .selected_instance()
-            .and_then(|i| i.java.as_ref())
-            .map(|j| j.target());
-        // Another version or loader: other results.
-        if self.mods.loaded && java != self.mods.java {
-            self.mods.java = java.clone();
-            self.mods_search(0);
-        }
-        self.mods.java = java;
         if !self.mods.loaded || (home.is_some() && self.mods.home != home) {
             self.mods.home = home;
             self.mods.installed = installed::Installed::load(&self.mods.home()).entries;
@@ -833,26 +651,6 @@ impl Launcher {
              Every download is reviewed and checked before it reaches your game.",
             &t,
         );
-        if self.mods.java.is_some() {
-            return div()
-                .flex()
-                .flex_col()
-                .gap(px(32.))
-                .child(header)
-                .child(
-                    plate(&t)
-                        .flex()
-                        .flex_col()
-                        .gap(px(10.))
-                        .p(px(20.))
-                        .child(section_title("Choose a Morizen instance", "box", &t))
-                        .child(
-                            text(theme::UI)
-                                .text_color(t.ink_soft)
-                                .child("Official Horizon mods are made for the lightweight Rust edition. Select a Morizen instance on the left, then come back here to add them."),
-                        ),
-                );
-        }
         let this = cx.entity().downgrade();
         let kinds = blocks::tabs("mods-kind", &KINDS, self.mods.kind, &t, {
             let this = this.clone();
@@ -893,7 +691,6 @@ impl Launcher {
                 .child(header)
                 .child(div().flex().flex_col().child(kinds).child(body))
         };
-        let body = body.children(self.native_notice(cx));
         if let Some(project) = self.mods_project_page(cx) {
             return page(body.children(self.mods_busy_plate()).child(project));
         }
@@ -971,56 +768,6 @@ impl Launcher {
     }
 
     /// The install under way and the last install's answer.
-    /// The one-time notice before the first native mod is installed: what the build takes. Its
-    /// button installs the mod; Native mods then turn on.
-    fn native_notice(&self, cx: &mut Context<Self>) -> Option<Div> {
-        self.mods.native_notice.as_ref()?;
-        let t = self.theme;
-        Some(
-            plate(&t)
-                .flex()
-                .flex_col()
-                .gap(px(10.))
-                .p(px(16.))
-                .text_size(px(theme::UI.px))
-                .text_color(t.ink)
-                .child(tr(native_mods::NOTICE).to_string())
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(8.))
-                        .child(
-                            button(
-                                "native-notice-install",
-                                "Install and turn on native mods",
-                                Kind::Primary,
-                                &t,
-                            )
-                            .on_click(cx.listener(
-                                |this, _: &ClickEvent, _, cx| {
-                                    this.settings.native_mods_noticed = true;
-                                    this.settings.save();
-                                    if let Some((source, id, known)) =
-                                        this.mods.native_notice.take()
-                                    {
-                                        this.mods_install(source, id, known);
-                                    }
-                                    cx.notify();
-                                },
-                            )),
-                        )
-                        .child(
-                            button("native-notice-cancel", "Cancel", Kind::Secondary, &t).on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.mods.native_notice = None;
-                                    cx.notify();
-                                }),
-                            ),
-                        ),
-                ),
-        )
-    }
-
     pub(super) fn mods_busy_plate(&self) -> Vec<Div> {
         let t = self.theme;
         let mut out = Vec::new();
@@ -1115,10 +862,7 @@ impl Launcher {
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 if this.mods.confirm_remove.as_ref() == Some(&id) {
                     let home = this.mods.home();
-                    let removed = match this.mods.java {
-                        Some(_) => java_instance::remove(&home, &id),
-                        None => installed::remove(&home, &id),
-                    };
+                    let removed = installed::remove(&home, &id);
                     this.mods.message = Some(removed.map(|e| format!("Removed {}.", e.title)));
                     this.mods.installed = installed::Installed::load(&home).entries;
                     this.mods.installed_list.reset();
@@ -1128,14 +872,9 @@ impl Launcher {
                 }
                 cx.notify();
             }));
-            let on = match &self.mods.java {
-                _ if e.kind != PackKind::Mod => None,
-                Some(_) => Some(java_instance::is_on(&self.mods.home(), e)),
-                None if e.source == SourceId::Morizen => Some(
-                    horizon::mod_id(e).is_some_and(|id| java::is_enabled(&self.mods.home(), id)),
-                ),
-                None => None,
-            };
+            let on = (e.kind == PackKind::Mod && e.source == SourceId::Morizen).then(|| {
+                horizon::mod_id(e).is_some_and(|id| java::is_enabled(&self.mods.home(), id))
+            });
             if let Some(on) = on {
                 let entry = e.clone();
                 right = right.child(
@@ -1249,11 +988,6 @@ impl Launcher {
         if m.results.is_empty() {
             let line = if m.searching || !m.searched {
                 "Searching…"
-            } else if let Some(target) = m.java_for(m.kind) {
-                return centered(
-                    &format!("Nothing found for {}.", target.describe(m.kind)),
-                    &t,
-                );
             } else if m.source == SourceId::Morizen {
                 "No official Horizon projects match that search."
             } else if m.everything {
@@ -1273,7 +1007,6 @@ impl Launcher {
             let m = &self.mods;
             let busy = m.busy.as_ref().map(|b| b.0.as_str());
             let support = m.support(p);
-            let checking = m.checking(p);
             let color = match support {
                 Support::Works => t.success,
                 Support::Partial(_) => t.warn,
@@ -1288,8 +1021,6 @@ impl Launcher {
                 right = right.child(caps("Installing").text_color(t.accent));
             } else if m.entry(p).is_some() {
                 right = right.child(caps("Installed").text_color(t.muted));
-            } else if checking {
-                right = right.child(caps("Checking").text_color(t.muted));
             } else if support.installable() {
                 let label = if p.kind == PackKind::Modpack {
                     "Import"

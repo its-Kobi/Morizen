@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="README_LOGO.png" alt="Morizen" width="640">
+</p>
+
 # Morizen
 
 Morizen is a fork of [Horizon](https://github.com/horizon-rust/horizon): Minecraft: Java Edition 26.3
@@ -14,6 +18,13 @@ more than 300 differential harnesses. Morizen keeps that engine and gives it its
 
 - **The launcher.** Its name, window title, text in every language, desktop entry and shortcuts say
   Morizen, and **Settings › About** has a **Fork** row that names the project it comes from.
+- **Desktop loading screen.** The game window shows Horizon's Mojang Studios logo, a stage line and
+  a progress bar while assets load, then hands off to the title screen.
+- **No ads.** The Sculk server-hosting partner banner and sidebar card are gone, along with their
+  text in every language.
+- **Mods page.** The Mods tab lists official Horizon registry projects and installs ready-to-use
+  `.hmod` content directly. Native mixin projects that need a Rust build, Java mod checks and jar
+  prompts are not shown there.
 - **Offline mode.** Morizen can play with an offline account, without signing in to Microsoft.
 - **Android.** The launcher and the game build for Android, with a touch layout and a first-launch
   preset (reduced resolution, lower render distance) so a phone starts playable.
@@ -33,9 +44,10 @@ Morizen follows Horizon's move away from WebAssembly code mods:
 
 - **Content mods** (`.hmod` with data or assets, no code) still load with the resources.
 - **Native mods** are mixin bundles: `horizon-mixin.toml` and helper `.rs` files that patch the game's
-  source before it is compiled, built by the launcher (Settings › Game › Native mods, experimental) or by
-  CI. They are native code with the player's rights and only run in a build made for the instance they
-  are installed in. Hook points and the format: [docs/native-mods.md](docs/native-mods.md).
+  source before it is compiled, built by the command line (`horizon-launcher native-build`) or by
+  CI; they are hidden from the launcher's Mods page because adding one needs a Rust build. They are
+  native code with the player's rights and only run in a build made for the instance they are
+  installed in. Hook points and the format: [docs/native-mods.md](docs/native-mods.md).
 - A WebAssembly code mod that a player still has installed shows as
   `ON (Stopped) — needs a native port`; it does not run.
 
