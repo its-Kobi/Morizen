@@ -219,9 +219,11 @@ impl Launcher {
         let icon = self.mods_icon(&p, 72.);
         let busy = self.mods.busy.as_ref().map(|b| b.0.clone());
         let installed = self.mods.entry(&p).is_some();
-        let mut action = div().flex().items_center().gap(px(8.)).child(
-            caps(support.label()).flex_none().text_color(color),
-        );
+        let mut action = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(caps(support.label()).flex_none().text_color(color));
         if busy.as_deref() == Some(p.id.as_str()) {
             action = action.child(caps("Installing").text_color(t.accent));
         } else if installed {
